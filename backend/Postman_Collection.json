@@ -1,0 +1,206 @@
+{
+  "info": {
+    "_postman_id": "fueleu-maritime-compliance",
+    "name": "FuelEU Maritime Compliance API",
+    "description": "Complete API collection for testing FuelEU Maritime Compliance Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Routes Management",
+      "item": [
+        {
+          "name": "Get All Routes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/routes",
+              "host": ["{{base_url}}"],
+              "path": ["routes"]
+            },
+            "description": "Fetch all routes from the database"
+          },
+          "response": []
+        },
+        {
+          "name": "Set Route as Baseline",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/routes/R001/baseline",
+              "host": ["{{base_url}}"],
+              "path": ["routes", "R001", "baseline"]
+            },
+            "description": "Set a specific route as the baseline for comparison. Replace 'R001' with actual route ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Routes Comparison",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/routes/comparison",
+              "host": ["{{base_url}}"],
+              "path": ["routes", "comparison"]
+            },
+            "description": "Compare all routes against the baseline route. Shows percentage difference and compliance status."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Compliance Management",
+      "item": [
+        {
+          "name": "Get Compliance Balance (CB)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/compliance/cb?shipId=R001&year=2024",
+              "host": ["{{base_url}}"],
+              "path": ["compliance", "cb"],
+              "query": [
+                {
+                  "key": "shipId",
+                  "value": "R001"
+                },
+                {
+                  "key": "year",
+                  "value": "2024"
+                }
+              ]
+            },
+            "description": "Calculate and fetch the Compliance Balance for a ship in a given year.\nFormula: (TARGET_INTENSITY - GHG_INTENSITY) × FUEL_CONSUMPTION × ENERGY_FACTOR\nPositive = Surplus, Negative = Deficit"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Adjusted CB (with Banking)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/compliance/adjusted-cb?shipId=R001&year=2024",
+              "host": ["{{base_url}}"],
+              "path": ["compliance", "adjusted-cb"],
+              "query": [
+                {
+                  "key": "shipId",
+                  "value": "R001"
+                },
+                {
+                  "key": "year",
+                  "value": "2024"
+                }
+              ]
+            },
+            "description": "Get the adjusted CB after applying any banked credits. Currently returns base CB (TODO: integrate banking)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Banking (Article 20)",
+      "item": [
+        {
+          "name": "Bank Positive CB",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipId\": \"R001\",\n  \"year\": 2024\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/banking/bank",
+              "host": ["{{base_url}}"],
+              "path": ["banking", "bank"]
+            },
+            "description": "Bank a positive Compliance Balance for future use.\nRequirements:\n- Ship must have positive CB\n- Creates BankEntry with amount = CB and used = 0"
+          },
+          "response": []
+        },
+        {
+          "name": "Apply Banked Credits",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipId\": \"R002\",\n  \"year\": 2024,\n  \"amount\": 500000\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/banking/apply",
+              "host": ["{{base_url}}"],
+              "path": ["banking", "apply"]
+            },
+            "description": "Apply previously banked credits to cover a deficit in current year.\nRequirements:\n- Ship must have negative CB in current year\n- Banked credits from previous year must be available\n- Applied amount must not exceed available banked amount"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Pooling (Article 21)",
+      "item": [
+        {
+          "name": "Create Pool",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2024,\n  \"shipIds\": [\"R001\", \"R002\", \"R003\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/pools",
+              "host": ["{{base_url}}"],
+              "path": ["pools"]
+            },
+            "description": "Create a compliance pool with multiple ships.\nAlgorithm:\n1. Fetch CB for all ships\n2. Validate total pool sum >= 0\n3. Allocate surplus from positive CB ships to cover deficits\n4. Constraints:\n   - Deficit ship cannot exit worse (cbAfter >= cbBefore)\n   - Surplus ship cannot exit negative (cbAfter >= 0)\nReturns: Pool with members showing cb_before and cb_after"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "shipId",
+      "value": "R001",
+      "type": "string"
+    },
+    {
+      "key": "year",
+      "value": "2024",
+      "type": "string"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Route {
+  id              String  @id @default(cuid())
+  routeId         String  @unique
+  vesselType      String
+  fuelType        String
+  year            Int
+  ghgIntensity    Float
+  fuelConsumption Float
+  distance        Float
+  totalEmissions  Float
+  isBaseline      Boolean @default(false)
+}
+
+model ShipCompliance {
+  id         String @id @default(cuid())
+  shipId     String
+  year       Int
+  cbGco2eq   Float
+}
+
+model BankEntry {
+  id         String @id @default(cuid())
+  shipId     String
+  year       Int
+  amount     Float
+  used       Float  @default(0)
+}
+
+model Pool {
+  id        String       @id @default(cuid())
+  year      Int
+  createdAt DateTime     @default(now())
+  members   PoolMember[]
+}
+
+model PoolMember {
+  id       String @id @default(cuid())
+  poolId   String
+  pool     Pool   @relation(fields: [poolId], references: [id])
+  shipId   String
+  cbBefore Float
+  cbAfter  Float
+}
+
+

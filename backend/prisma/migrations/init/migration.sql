@@ -1,0 +1,2 @@
+-- No-op migration.
+-- The full initial schema is already created in `0_init`.
